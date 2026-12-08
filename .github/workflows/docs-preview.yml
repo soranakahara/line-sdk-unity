@@ -1,0 +1,47 @@
+name: Unity reference Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen
+          doxygen --version
+
+      - name: Generate public documentation
+        run: |
+          doxygen
+          test -s html/index.html
+          rm -f html/dir_*.html
+          mkdir -p _site
+          mv html _site/reference
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}reference/
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
